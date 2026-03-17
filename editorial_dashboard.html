@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sephora — Editorial Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0A0A09;
+    --olive: #B5B135;
+    --olive-dark: #898525;
+    --periwinkle: #9B8FD4;
+    --periwinkle-dark: #7A6FBF;
+    --coral: #F04E23;
+    --coral-dark: #D43D14;
+    --cream: #F0EBDF;
+    --sand: #D6C9A8;
+    --sage: #C8D4B0;
+    --sage-dark: #9EAE80;
+    --text: #F0EBDF;
+    --muted: rgba(240,235,223,0.45);
+    --border: rgba(240,235,223,0.1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── GRAIN OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.035'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 999;
+    opacity: 0.6;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 36px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,9,0.92);
+    backdrop-filter: blur(12px);
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Instrument Serif', serif;
+    font-size: 20px;
+    font-style: italic;
+    letter-spacing: 0.01em;
+    color: var(--cream);
+  }
+
+  .logo span {
+    font-style: normal;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    color: var(--olive);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-left: 8px;
+    vertical-align: middle;
+  }
+
+  .nav-pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .pill {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    padding: 7px 16px;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .pill:hover, .pill.active {
+    background: var(--cream);
+    color: var(--black);
+    border-color: var(--cream);
+  }
+
+  .pill-coral {
+    background: var(--coral);
+    border-color: var(--coral);
+    color: var(--cream);
+  }
+
+  .topbar-date {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* ── HERO STRIP ── */
+  .hero {
+    padding: 48px 36px 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    align-items: end;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .hero-left {}
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--olive);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 24px;
+    height: 1px;
+    background: var(--olive);
+  }
+
+  .hero-headline {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(56px, 8vw, 112px);
+    font-weight: 400;
+    line-height: 0.9;
+    color: var(--cream);
+    margin-bottom: 20px;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-headline em {
+    font-style: italic;
+    color: var(--olive);
+  }
+
+  .hero-sub {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    font-weight: 500;
+    max-width: 360px;
+    line-height: 1.8;
+    margin-bottom: 32px;
+  }
+
+  .hero-right {
+    text-align: right;
+    padding-bottom: 48px;
+    padding-left: 40px;
+  }
+
+  .hero-big-num {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(80px, 12vw, 160px);
+    font-weight: 800;
+    color: var(--cream);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .hero-big-num .plus { color: var(--olive); }
+
+  .hero-big-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .hero-bars {
+    margin-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 340px;
+  }
+
+  .hbar-item { display: flex; flex-direction: column; gap: 4px; }
+
+  .hbar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .hbar-track {
+    height: 3px;
+    background: rgba(240,235,223,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .hbar-fill {
+    height: 100%;
+    background: var(--cream);
+    border-radius: 2px;
+    transform-origin: left;
+    animation: barGrow 1.4s cubic-bezier(0.16,1,0.3,1) forwards;
+    transform: scaleX(0);
+  }
+
+  @keyframes barGrow {
+    to { transform: scaleX(1); }
+  }
+
+  .hbar-fill.delay1 { animation-delay: 0.2s; }
+  .hbar-fill.delay2 { animation-delay: 0.4s; }
+  .hbar-fill.delay3 { animation-delay: 0.6s; }
+
+  /* ── CARDS GRID ── */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px;
+    background: rgba(240,235,223,0.04);
+    margin: 2px 0;
+  }
+
+  /* ── CARD BASE ── */
+  .card {
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    min-height: 340px;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  .card:hover { transform: translateY(-2px); }
+
+  .card-olive { background: var(--olive); color: var(--black); }
+  .card-periwinkle { background: var(--periwinkle); color: var(--black); }
+  .card-coral { background: var(--coral); color: var(--black); }
+  .card-dark { background: #141412; color: var(--cream); }
+  .card-sage { background: var(--sage); color: var(--black); }
+  .card-sand { background: var(--sand); color: var(--black); }
+
+  .card-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 40px;
+    padding: 5px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-bottom: 20px;
+    width: fit-content;
+  }
+
+  .card-tag-light {
+    background: rgba(255,255,255,0.18);
+  }
+
+  .card-big-stat {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 5vw, 60px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .card-stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.65;
+    margin-bottom: 20px;
+  }
+
+  .card-body-text {
+    font-size: 12px;
+    line-height: 1.75;
+    opacity: 0.7;
+    font-weight: 500;
+    max-width: 260px;
+  }
+
+  .card-footer {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid rgba(0,0,0,0.12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-footer-light {
+    border-top-color: rgba(255,255,255,0.15);
+  }
+
+  .card-footer-stat {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .card-footer-action {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  /* GROWTH MINI CHART */
+  .mini-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 80px;
+    margin: 16px 0;
+  }
+
+  .mini-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    background: rgba(0,0,0,0.25);
+    transition: background 0.2s;
+    animation: miniBarUp 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+    transform-origin: bottom;
+    transform: scaleY(0);
+  }
+
+  .mini-bar.highlight { background: rgba(0,0,0,0.6); }
+
+  @keyframes miniBarUp {
+    to { transform: scaleY(1); }
+  }
+
+  .mini-bar:nth-child(1)  { height: 20%; animation-delay: 0.05s; }
+  .mini-bar:nth-child(2)  { height: 30%; animation-delay: 0.08s; }
+  .mini-bar:nth-child(3)  { height: 25%; animation-delay: 0.11s; }
+  .mini-bar:nth-child(4)  { height: 45%; animation-delay: 0.14s; }
+  .mini-bar:nth-child(5)  { height: 35%; animation-delay: 0.17s; }
+  .mini-bar:nth-child(6)  { height: 60%; animation-delay: 0.20s; }
+  .mini-bar:nth-child(7)  { height: 50%; animation-delay: 0.23s; }
+  .mini-bar:nth-child(8)  { height: 70%; animation-delay: 0.26s; }
+  .mini-bar:nth-child(9)  { height: 55%; animation-delay: 0.29s; }
+  .mini-bar:nth-child(10) { height: 80%; animation-delay: 0.32s; }
+  .mini-bar:nth-child(11) { height: 65%; animation-delay: 0.35s; }
+  .mini-bar:nth-child(12) { height: 90%; animation-delay: 0.38s; }
+  .mini-bar:nth-child(13) { height: 75%; animation-delay: 0.41s; }
+  .mini-bar:nth-child(14) { height: 100%; animation-delay: 0.44s; }
+  .mini-bar:nth-child(15) { height: 82%; animation-delay: 0.47s; }
+  .mini-bar:nth-child(16) { height: 68%; animation-delay: 0.50s; }
+  .mini-bar:nth-child(17) { height: 55%; animation-delay: 0.53s; }
+  .mini-bar:nth-child(18) { height: 42%; animation-delay: 0.56s; }
+
+  /* TOGGLE */
+  .toggle-wrap {
+    display: flex;
+    gap: 4px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 40px;
+    padding: 3px;
+    margin-bottom: 16px;
+    width: fit-content;
+  }
+
+  .toggle-btn {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 4px 12px;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: transparent;
+  }
+
+  .toggle-btn.active {
+    background: rgba(0,0,0,0.4);
+    color: var(--cream);
+  }
+
+  /* ENGAGEMENT COMPARE BARS */
+  .eng-compare {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .eng-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .eng-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    width: 50px;
+    flex-shrink: 0;
+    opacity: 0.7;
+  }
+
+  .eng-track {
+    flex: 1;
+    height: 5px;
+    background: rgba(0,0,0,0.2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .eng-fill {
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    border-radius: 3px;
+    animation: barGrow 1.2s cubic-bezier(0.16,1,0.3,1) forwards;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .eng-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    width: 36px;
+    text-align: right;
+    opacity: 0.7;
+  }
+
+  .eng-fill.d1 { animation-delay: 0.1s; }
+  .eng-fill.d2 { animation-delay: 0.2s; }
+  .eng-fill.d3 { animation-delay: 0.3s; }
+  .eng-fill.d4 { animation-delay: 0.4s; }
+  .eng-fill.d5 { animation-delay: 0.5s; }
+  .eng-fill.d6 { animation-delay: 0.6s; }
+
+  /* ACCOUNT MENU ITEMS */
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 12px 0;
+  }
+
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(0,0,0,0.1);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .menu-item:hover { background: rgba(0,0,0,0.22); }
+
+  .menu-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .menu-arrow { margin-left: auto; font-size: 12px; opacity: 0.5; }
+
+  .logout-btn {
+    width: 100%;
+    background: rgba(0,0,0,0.2);
+    border: 1px solid rgba(0,0,0,0.25);
+    border-radius: 40px;
+    padding: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--black);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.2s;
+    margin-top: auto;
+  }
+
+  .logout-btn:hover { background: rgba(0,0,0,0.35); }
+
+  /* ── BUBBLE SECTION ── */
+  .bubble-section {
+    padding: 56px 36px;
+    border-top: 1px solid var(--border);
+    position: relative;
+  }
+
+  .bubble-section-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-bottom: 48px;
+    align-items: end;
+  }
+
+  .bubble-section-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1.0;
+    color: var(--cream);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+  }
+
+  .bubble-section-title em { font-style: italic; color: var(--olive); }
+
+  .bubble-section-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-weight: 500;
+    align-self: end;
+  }
+
+  /* BUBBLE VIZ */
+  .bubble-viz {
+    position: relative;
+    height: 420px;
+    margin-bottom: 40px;
+  }
+
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    cursor: pointer;
+    transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s;
+    animation: bubbleIn 0.9s cubic-bezier(0.16,1,0.3,1) forwards;
+    transform: scale(0);
+    transform-origin: center bottom;
+  }
+
+  .bubble:hover {
+    transform: scale(1.05) !important;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    z-index: 10;
+  }
+
+  @keyframes bubbleIn {
+    to { transform: scale(1); }
+  }
+
+  .bubble-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    text-align: center;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(0,0,0,0.75);
+    line-height: 1.1;
+  }
+
+  .bubble-num {
+    font-family: 'DM Mono', monospace;
+    font-weight: 400;
+    color: rgba(0,0,0,0.5);
+    letter-spacing: 0.06em;
+  }
+
+  /* Bubble connector lines */
+  .bubble-connector {
+    position: absolute;
+    bottom: 0;
+    width: 1px;
+    background: var(--border);
+    transform-origin: bottom;
+    animation: lineGrow 0.6s ease forwards;
+    transform: scaleY(0);
+  }
+
+  @keyframes lineGrow {
+    to { transform: scaleY(1); }
+  }
+
+  /* Bubble data table */
+  .bubble-table {
+    border-top: 1px solid var(--border);
+    padding-top: 24px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+  }
+
+  .bubble-table-col {
+    padding: 16px 12px;
+    border-right: 1px solid var(--border);
+  }
+
+  .bubble-table-col:last-child { border-right: none; }
+
+  .btcol-header {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cream);
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  .btcol-total {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 12px;
+  }
+
+  .btcol-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    gap: 8px;
+  }
+
+  .btcol-row-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .btcol-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .btcol-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--cream);
+  }
+
+  /* ── WALLET SECTION ── */
+  .wallet-section {
+    padding: 0 36px 48px;
+    border-top: 1px solid var(--border);
+  }
+
+  .wallet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 0 20px;
+  }
+
+  .wallet-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 28px;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--cream);
+  }
+
+  .wallet-add {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .wallet-add:hover {
+    border-color: var(--cream);
+    color: var(--cream);
+    background: rgba(240,235,223,0.05);
+  }
+
+  .wallet-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wallet-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1.5fr;
+    align-items: center;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.2s;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .wallet-row:hover {
+    background: rgba(240,235,223,0.03);
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .wallet-name {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(24px, 3.5vw, 40px);
+    font-weight: 400;
+    color: var(--cream);
+    letter-spacing: -0.01em;
+    line-height: 1;
+  }
+
+  .wallet-name.muted { opacity: 0.3; }
+
+  .wallet-ticker {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .wallet-change {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+  }
+
+  .wallet-change.up { color: var(--olive); }
+  .wallet-change.dn { color: #E85D3A; }
+
+  .wallet-value {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(22px, 3vw, 36px);
+    font-weight: 700;
+    color: var(--cream);
+    text-align: right;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 36px;
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-left {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .footer-right {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+  }
+
+  /* ROUND UP TOGGLE */
+  .roundup-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    margin-right: 0;
+    padding: 6px 14px 6px 10px;
+    border: 1px solid var(--border);
+    border-radius: 40px;
+  }
+
+  .roundup-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .toggle-switch {
+    width: 44px;
+    height: 22px;
+    background: var(--olive);
+    border-radius: 11px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    right: 3px;
+    top: 3px;
+    width: 16px;
+    height: 16px;
+    background: var(--black);
+    border-radius: 50%;
+    transition: transform 0.2s;
+  }
+
+  /* CHART TOOLTIP */
+  .tooltip-badge {
+    position: absolute;
+    background: var(--black);
+    border: 1px solid rgba(240,235,223,0.15);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    pointer-events: none;
+    white-space: nowrap;
+    top: 10%;
+    left: 60%;
+    letter-spacing: 0.08em;
+  }
+
+  /* FADE IN ANIMATIONS */
+  .fade-up {
+    animation: fadeUp 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  @keyframes fadeUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .d01 { animation-delay: 0.05s; }
+  .d02 { animation-delay: 0.12s; }
+  .d03 { animation-delay: 0.20s; }
+  .d04 { animation-delay: 0.28s; }
+  .d05 { animation-delay: 0.36s; }
+  .d06 { animation-delay: 0.44s; }
+  .d07 { animation-delay: 0.52s; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: rgba(240,235,223,0.15); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<nav class="topbar">
+  <div style="display:flex;align-items:center;gap:16px">
+    <div class="logo">Sephora<span>Intelligence</span></div>
+    <div class="roundup-toggle">
+      <span class="roundup-label">Round Up</span>
+      <div class="toggle-switch"></div>
+    </div>
+  </div>
+  <div class="nav-pills">
+    <button class="pill active">Wallet</button>
+    <button class="pill">Account</button>
+    <button class="pill">EN</button>
+  </div>
+  <div class="topbar-date">Feb '26 · Dashboard</div>
+</nav>
+
+<!-- ── HERO ── -->
+<section class="hero fade-up d01">
+  <div class="hero-left">
+    <div class="hero-eyebrow">Your Saving Goal</div>
+    <div class="hero-bars">
+      <div class="hbar-item">
+        <div class="hbar-meta"><span>This Week</span><span>+3.2%</span></div>
+        <div class="hbar-track"><div class="hbar-fill delay1" style="width:62%"></div></div>
+      </div>
+      <div class="hbar-item">
+        <div class="hbar-meta"><span>This Month</span><span>+18.4%</span></div>
+        <div class="hbar-track"><div class="hbar-fill delay2" style="width:84%"></div></div>
+      </div>
+      <div class="hbar-item">
+        <div class="hbar-meta"><span>This Year</span><span>+41.7%</span></div>
+        <div class="hbar-track"><div class="hbar-fill delay3" style="width:72%"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="hero-big-num"><span class="plus">+</span>18.4<span style="font-size:0.6em;opacity:0.7">%</span></div>
+    <div class="hero-big-label">Monthly Performance</div>
+  </div>
+</section>
+
+<!-- ── CARDS GRID ── -->
+<div class="cards-grid fade-up d02">
+
+  <!-- Growth Card (Olive) -->
+  <div class="card card-olive">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+      <div class="card-tag">Growth</div>
+      <div class="toggle-wrap" style="margin-bottom:0">
+        <button class="toggle-btn active" style="font-family:'Syne',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.08em;color:inherit;cursor:pointer">Weekly</button>
+        <button class="toggle-btn" style="font-family:'Syne',sans-serif;font-weight:700;font-size:10px;letter-spacing:0.08em;color:inherit;cursor:pointer">Daily</button>
+      </div>
+    </div>
+    <div class="card-body-text">Calculated on average engagement — we use AI to get these numbers.</div>
+    <div class="mini-bars">
+      <div class="mini-bar"></div><div class="mini-bar"></div><div class="mini-bar"></div>
+      <div class="mini-bar"></div><div class="mini-bar"></div><div class="mini-bar"></div>
+      <div class="mini-bar"></div><div class="mini-bar"></div><div class="mini-bar"></div>
+      <div class="mini-bar highlight"></div><div class="mini-bar"></div><div class="mini-bar"></div>
+      <div class="mini-bar"></div><div class="mini-bar highlight"></div><div class="mini-bar"></div>
+      <div class="mini-bar"></div><div class="mini-bar"></div><div class="mini-bar"></div>
+    </div>
+    <div style="position:relative">
+      <div class="tooltip-badge" style="position:absolute;top:-60px;left:50%;transform:translateX(-20%);background:rgba(0,0,0,0.65);border:1px solid rgba(0,0,0,0.3);color:var(--black)">£13,456</div>
+    </div>
+    <div class="card-footer">
+      <span class="card-footer-stat" style="font-size:10px;opacity:0.65">2022 — 2024</span>
+      <span class="card-footer-action">View Full ↗</span>
+    </div>
+  </div>
+
+  <!-- Engagement Card (Periwinkle) -->
+  <div class="card card-periwinkle">
+    <div class="card-tag">Engagement</div>
+    <div class="card-big-stat">+17.43%</div>
+    <div class="card-stat-label">Compared to last year</div>
+
+    <div class="eng-compare">
+      <div class="eng-row">
+        <div class="eng-label">Reels</div>
+        <div class="eng-track"><div class="eng-fill d1" style="width:87%"></div></div>
+        <div class="eng-val">6.10%</div>
+      </div>
+      <div class="eng-row">
+        <div class="eng-label">Social IPs</div>
+        <div class="eng-track"><div class="eng-fill d2" style="width:54%"></div></div>
+        <div class="eng-val">3.46%</div>
+      </div>
+      <div class="eng-row">
+        <div class="eng-label">BAU</div>
+        <div class="eng-track"><div class="eng-fill d3" style="width:49%"></div></div>
+        <div class="eng-val">3.11%</div>
+      </div>
+      <div class="eng-row">
+        <div class="eng-label">Stories</div>
+        <div class="eng-track"><div class="eng-fill d4" style="width:28%"></div></div>
+        <div class="eng-val">1.86%</div>
+      </div>
+      <div class="eng-row">
+        <div class="eng-label">Static</div>
+        <div class="eng-track"><div class="eng-fill d5" style="width:17%"></div></div>
+        <div class="eng-val">1.10%</div>
+      </div>
+      <div class="eng-row">
+        <div class="eng-label">Lancome</div>
+        <div class="eng-track"><div class="eng-fill d6" style="width:5%;background:rgba(0,0,0,0.6)"></div></div>
+        <div class="eng-val" style="opacity:0.45">0.37%</div>
+      </div>
+    </div>
+
+    <div class="card-footer">
+      <span class="card-footer-stat">+18.56% actual</span>
+      <span class="card-footer-stat" style="opacity:0.5">+15.78% est.</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+      <span style="font-size:11px;opacity:0.55">← Feb 2026</span>
+      <span style="font-size:11px;opacity:0.55">Mar 2026 →</span>
+    </div>
+  </div>
+
+  <!-- Account Card (Coral) -->
+  <div class="card card-coral">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div class="card-tag">Account</div>
+      <div style="font-size:18px;opacity:0.6;cursor:pointer">⚙</div>
+    </div>
+
+    <div class="menu-list">
+      <div class="menu-item">
+        <div class="menu-icon">💡</div>
+        Learn
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon">🔗</div>
+        Refer a Friend
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon">📊</div>
+        Activity
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon">👤</div>
+        Account
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon">↔</div>
+        Transfer
+        <div class="menu-arrow">›</div>
+      </div>
+      <div class="menu-item">
+        <div class="menu-icon">❓</div>
+        Help
+        <div class="menu-arrow">›</div>
+      </div>
+    </div>
+    <button class="logout-btn">Log Out</button>
+  </div>
+
+</div>
+
+<!-- ── BUBBLE SECTION ── -->
+<section class="bubble-section fade-up d04">
+  <div class="bubble-section-header">
+    <div class="bubble-section-title">Brand<br>Portfolio<br><em>Intelligence</em></div>
+    <div class="bubble-section-desc">
+      Size reflects total views in February 2026. Each bubble represents a brand's relative performance — reach vs. engagement rate mapped across the portfolio. Hover to explore.
+    </div>
+  </div>
+
+  <div class="bubble-viz" id="bubbleViz">
+    <!-- Bubbles rendered by JS -->
+  </div>
+
+  <div class="bubble-table">
+    <div class="bubble-table-col">
+      <div class="btcol-header">Metric</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:500">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--olive);flex-shrink:0"></div>
+          Stars
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:500">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--periwinkle);flex-shrink:0"></div>
+          Question Marks
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:500">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--coral);flex-shrink:0"></div>
+          Dogs
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);font-weight:500">
+          <div style="width:10px;height:10px;border-radius:50%;background:var(--sand);flex-shrink:0"></div>
+          Cash Cows
+        </div>
+      </div>
+    </div>
+    <div class="bubble-table-col">
+      <div class="btcol-header">Fenty</div>
+      <div class="btcol-total">2.94%</div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>Reach</div><div class="btcol-val">90K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>Views</div><div class="btcol-val">175K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>ER</div><div class="btcol-val">2.94%</div></div>
+    </div>
+    <div class="bubble-table-col">
+      <div class="btcol-header">Milk Makeup</div>
+      <div class="btcol-total">1.84%</div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>Reach</div><div class="btcol-val">269K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>Views</div><div class="btcol-val">412K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--olive)"></div>ER</div><div class="btcol-val">1.84%</div></div>
+    </div>
+    <div class="bubble-table-col">
+      <div class="btcol-header">NARS</div>
+      <div class="btcol-total">2.48%</div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--periwinkle)"></div>Reach</div><div class="btcol-val">60K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--periwinkle)"></div>Views</div><div class="btcol-val">123K</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--periwinkle)"></div>ER</div><div class="btcol-val">2.48%</div></div>
+    </div>
+    <div class="bubble-table-col">
+      <div class="btcol-header">Lancome</div>
+      <div class="btcol-total" style="color:var(--coral)">0.37%</div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>Reach</div><div class="btcol-val">2.2M</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>Views</div><div class="btcol-val">2.2M</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>ER</div><div class="btcol-val" style="color:var(--coral)">0.37%</div></div>
+    </div>
+    <div class="bubble-table-col">
+      <div class="btcol-header">Beauty Pass</div>
+      <div class="btcol-total" style="color:#E85D3A">0.77%</div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>Reach</div><div class="btcol-val">3.0M</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>Views</div><div class="btcol-val">5.6M</div></div>
+      <div class="btcol-row"><div class="btcol-row-label"><div class="btcol-dot" style="background:var(--sand)"></div>ER</div><div class="btcol-val" style="color:#E85D3A">0.77%</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ── WALLET ── -->
+<section class="wallet-section fade-up d05">
+  <div class="wallet-header">
+    <div class="wallet-title">Wallet</div>
+    <div class="wallet-add">+</div>
+  </div>
+  <div class="wallet-list">
+    <div class="wallet-row">
+      <div class="wallet-name">Fenty Beauty</div>
+      <div class="wallet-ticker">FNT</div>
+      <div class="wallet-change up">+2.94%</div>
+      <div class="wallet-value">£175,000</div>
+    </div>
+    <div class="wallet-row">
+      <div class="wallet-name">Sephora BAU</div>
+      <div class="wallet-ticker">BAU</div>
+      <div class="wallet-change up">+3.11%</div>
+      <div class="wallet-value">£551,108</div>
+    </div>
+    <div class="wallet-row">
+      <div class="wallet-name">NARS</div>
+      <div class="wallet-ticker">NRS</div>
+      <div class="wallet-change up">+2.48%</div>
+      <div class="wallet-value">£59,619</div>
+    </div>
+    <div class="wallet-row">
+      <div class="wallet-name">Milk Makeup</div>
+      <div class="wallet-ticker">MLK</div>
+      <div class="wallet-change up">+1.84%</div>
+      <div class="wallet-value">£269,080</div>
+    </div>
+    <div class="wallet-row">
+      <div class="wallet-name">Benefit</div>
+      <div class="wallet-ticker">BNF</div>
+      <div class="wallet-change dn">−0.94%</div>
+      <div class="wallet-value">£57,588</div>
+    </div>
+    <div class="wallet-row">
+      <div class="wallet-name muted">Lancome</div>
+      <div class="wallet-ticker" style="opacity:0.3">LAN</div>
+      <div class="wallet-change dn">−0.37%</div>
+      <div class="wallet-value" style="opacity:0.3">£2,216,767</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ── -->
+<footer class="footer fade-up d06">
+  <div class="footer-left">Yellow Agency · February '26 · Confidential</div>
+  <div class="footer-right">785,183 Followers · +2,454 Net Growth</div>
+</footer>
+
+<script>
+// ── BUBBLE DATA ──
+const bubbles = [
+  { name: 'Fenty', views: 174980, er: 2.94, color: '#B5B135', x: 18, y: 30, delay: 0.1 },
+  { name: 'Milk', views: 411659, er: 1.84, color: '#898525', x: 30, y: 18, delay: 0.2 },
+  { name: 'NARS', views: 123316, er: 2.48, color: '#9B8FD4', x: 43, y: 38, delay: 0.3 },
+  { name: 'Caudalie', views: 19461, er: 2.01, color: '#7A6FBF', x: 53, y: 55, delay: 0.35 },
+  { name: 'ABH', views: 2513814, er: 1.82, color: '#F04E23', x: 62, y: 15, delay: 0.4 },
+  { name: 'MAC', views: 94642, er: 1.88, color: '#E85D3A', x: 72, y: 48, delay: 0.45 },
+  { name: 'Kylie', views: 69795, er: 1.74, color: '#D43D14', x: 80, y: 60, delay: 0.5 },
+  { name: 'B.Pass', views: 5649656, er: 0.77, color: '#D6C9A8', x: 6, y: 20, delay: 0.15 },
+  { name: 'Lancome', views: 2163524, er: 0.37, color: '#C8BEA0', x: 47, y: 5, delay: 0.25 },
+  { name: 'Smashbox', views: 79053, er: 1.41, color: '#7A6FBF', x: 88, y: 35, delay: 0.55 },
+];
+
+const maxViews = Math.max(...bubbles.map(b => b.views));
+const viz = document.getElementById('bubbleViz');
+
+bubbles.forEach(b => {
+  const size = Math.max(60, Math.min(200, (b.views / maxViews) * 200 + 40));
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.style.cssText = `
+    width: ${size}px;
+    height: ${size}px;
+    left: calc(${b.x}% - ${size/2}px);
+    top: calc(${b.y}% + ${220 - size}px);
+    background: ${b.color};
+    animation-delay: ${b.delay}s;
+  `;
+
+  const nameSize = size > 100 ? 13 : size > 70 ? 10 : 8;
+  const numSize = size > 100 ? 11 : 9;
+
+  bubble.innerHTML = `
+    <div class="bubble-name" style="font-size:${nameSize}px">${b.name}</div>
+    <div class="bubble-num" style="font-size:${numSize}px">${b.er}%</div>
+  `;
+
+  // Connector line
+  const line = document.createElement('div');
+  line.className = 'bubble-connector';
+  line.style.cssText = `
+    left: calc(${b.x}%);
+    bottom: 0;
+    height: ${Math.max(0, 420 - (b.y/100 * 420 + (220 - size)))}px;
+    animation-delay: ${b.delay + 0.4}s;
+  `;
+
+  viz.appendChild(line);
+  viz.appendChild(bubble);
+});
+
+// ── TOGGLE INTERACTION ──
+document.querySelectorAll('.toggle-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const siblings = btn.closest('.toggle-wrap').querySelectorAll('.toggle-btn');
+    siblings.forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+
+// ── TOGGLE SWITCH ──
+document.querySelector('.toggle-switch').addEventListener('click', function() {
+  this.style.background = this.style.background === 'rgb(181, 177, 53)' ? 'rgba(240,235,223,0.2)' : 'rgb(181, 177, 53)';
+});
+
+// ── PILL INTERACTION ──
+document.querySelectorAll('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(pp => {
+      pp.classList.remove('active');
+      pp.classList.remove('pill-coral');
+    });
+    p.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
